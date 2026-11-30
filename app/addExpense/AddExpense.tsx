@@ -352,7 +352,7 @@ const AddExpense = () => {
                                     expenseCategories,
                                     'category',
                                     ['icon', 'iconType', 'name'],
-                                    'Search category',
+                                    'category',
                                 );
                             }}
                         />
@@ -434,7 +434,7 @@ const AddExpense = () => {
                                     paymentMethods,
                                     'payment',
                                     ['name'],
-                                    'Search payment method',
+                                    'payment method',
                                 );
                             }}
                         />

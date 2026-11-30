@@ -27,6 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import DashboardSkeleton from '../../src/components/skeleton/HomeSkeleton';
 import DashboardCard from '../../src/components/home/DashboardCard';
 import CustomEmptyComponent from '../../src/components/common/CustomEmptyComponent';
+import ExpenseRow from '../../src/components/home/ExpenseRow';
 
 const Home = () => {
     const {isOffline, checkConnection} = useNetworkStatus()
@@ -416,6 +417,41 @@ const Home = () => {
 
                 </View>
 
+                {/* financial overview */}
+
+                 <View style={styles.section}>
+
+                    <Text style={styles.sectionTitle}>Financial Overview</Text>
+
+                    <View style={styles.expenseCard}>
+                        <View>
+                            <Text style={styles.netSalesTitle}>NET SALES</Text>
+                            <Text style={styles.netSales}>{business?.currency} Sales</Text>
+                        </View>
+                        <View style={styles.divider}/>
+                        <ExpenseRow
+                        iconName='wallet-outline'
+                        iconType='Ionicons'
+                        title='Expenses'
+                        iconColor={Colors.warning}
+                        info={2500}
+                        />
+                        <ExpenseRow
+                        iconName='trending-up-outline'
+                        iconType='Ionicons'
+                        title='Net Profit'
+                        iconColor={Colors.primary}
+                        />
+                        <ExpenseRow
+                        iconName='time-outline'
+                        iconType='Ionicons'
+                        title='Outstanding Payments'
+                        iconColor={Colors.warning}
+                        />
+                    </View>
+
+                </View>
+
                 {/* quic action buttons */}
                 <View style={styles.section}>
 
@@ -717,6 +753,27 @@ const styles = StyleSheet.create({
         fontFamily: fonts.medium,
         color: Colors.textSecondary
     },
+    expenseCard:{
+        backgroundColor: Colors.surface,
+        borderRadius: wp(2),
+        padding: wp(3),
+        elevation: 1
+    },
+    netSalesTitle:{
+        fontFamily: fonts.medium,
+        fontSize: fontSize.text,
+        color: Colors.textSecondary,
+    },
+    netSales:{
+        fontFamily: fonts.bold,
+        fontSize: fontSize.heading,
+        color: Colors.primary,
+    },
+    divider:{
+        height: hp(0.1),
+        backgroundColor: Colors.border,
+        marginVertical: hp(2)
+    }
 });
 
 export default Home;
