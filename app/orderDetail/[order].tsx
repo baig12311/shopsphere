@@ -217,7 +217,21 @@ const OrderDetail = () => {
             {
                 orderStatus !== 'Cancelled' && (
                     <View style={styles.buttonContainer}>
-                        <Button
+
+                        <View style={styles.button}>
+                           <OutlineButton
+                            title='Return Items'
+                            isSimple={true}
+                            onPress={() => router.push({
+                                pathname: '/receipt/Receipt',
+                                params: {
+                                    orderId: order.id
+                                }
+                            })}
+                        /> 
+                        </View>
+                        <View style={styles.button}>
+                           <Button
                             title='View Invoice'
                             onPress={() => router.push({
                                 pathname: '/receipt/Receipt',
@@ -225,7 +239,9 @@ const OrderDetail = () => {
                                     orderId: order.id
                                 }
                             })}
-                        />
+                        /> 
+                        </View>
+                        
                     </View>
                 )
             }

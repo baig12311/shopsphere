@@ -1,4 +1,4 @@
-import { useState, useCallback} from 'react';
+import { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import Colors from '../../src/constants/colors';
 import { useUser } from '../../src/hooks/useUser';
@@ -7,7 +7,7 @@ import {
     widthPercentageToDP as wp,
     heightPercentageToDP as hp
 } from 'react-native-responsive-screen';
-import { Color, router , useFocusEffect} from 'expo-router';
+import { Color, router, useFocusEffect } from 'expo-router';
 import fonts, { fontSize } from '../../src/constants/typography';
 import Header from '../../src/components/home/Header';
 import LowStockCard from '../../src/components/home/LowStockCard';
@@ -22,6 +22,7 @@ import { formatAmount } from '../../src/utils/formatAmount';
 import { quickActions } from '../../src/services/data/quickActions';
 import { useProducts } from '../../src/hooks/useProducts';
 import { useOrders } from '../../src/hooks/useOrders';
+import { useExpenses } from '../../src/hooks/useExpense';
 import ActionCard from '../../src/components/home/ActionCard';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DashboardSkeleton from '../../src/components/skeleton/HomeSkeleton';
@@ -30,55 +31,57 @@ import CustomEmptyComponent from '../../src/components/common/CustomEmptyCompone
 import ExpenseRow from '../../src/components/home/ExpenseRow';
 
 const Home = () => {
-    const {isOffline, checkConnection} = useNetworkStatus()
+    const { isOffline, checkConnection } = useNetworkStatus()
     const [showSelector, setShowSelector] = useState(false)
     useFocusEffect(
-    useCallback(() => {
-        setShowSelector(false);
-    }, [])
-);
+        useCallback(() => {
+            setShowSelector(false);
+        }, [])
+    );
     const [salesPeriod, setSalesPeriod] = useState<'Today' | 'Yesterday' | 'Week' | 'Month'>('Today');
-    const { data, error, isLoading: userLoading, error: userError, refetch: userRefetch} = useUser()
+    const { data, isLoading: userLoading, error: userError, refetch: userRefetch } = useUser()
 
     const userId = data?.id
-    const { data: business, error: bError, isLoading: bLoading, refetch:bRefetch} = useBusiness(userId)
+    const { data: business, error: bError, isLoading: bLoading, refetch: bRefetch } = useBusiness(userId)
 
     const userName = data?.user_metadata?.name || 'User'
-    const { data: orders, isLoading: orderLoading, error: orderError, refetch: orderRefetch} = useOrders(business?.id)
-    const { data: products, isLoading: productLoading, error: productError, refetch: productRefetch} = useProducts(business?.id)
-    const { data: customers, isLoading: customerLoading, error: customerError, refetch: customerRefetch} = useCustomers(business?.id)
+    const { data: orders, isLoading: orderLoading, error: orderError, refetch: orderRefetch } = useOrders(business?.id)
+    const { data: products, isLoading: productLoading, error: productError, refetch: productRefetch } = useProducts(business?.id)
+    const { data: customers, isLoading: customerLoading, error: customerError, refetch: customerRefetch } = useCustomers(business?.id)
+    const { data: expenses, isLoading: expenseLoading, error: expenseError, refetch: expenseRefetch } = useExpenses(business?.id ?? '')
 
     const isLoading = userLoading || bLoading || orderLoading
-        || productLoading || customerLoading
+        || productLoading || customerLoading || expenseLoading
 
-        const isErrorFetching = userError || bError || orderError || productError || customerError
+    const isErrorFetching = userError || bError || orderError || productError || customerError || expenseError
 
-         const handleRetry = async () => {
-    const isConnected = await checkConnection();
+    const handleRetry = async () => {
+        const isConnected = await checkConnection();
 
-    if (!isConnected) return;
+        if (!isConnected) return;
 
-    await Promise.all([
-        userRefetch(),
-        bRefetch(),
-        orderRefetch(),
-        productRefetch(),
-        customerRefetch(),
-    ]);
-};
+        await Promise.all([
+            userRefetch(),
+            bRefetch(),
+            orderRefetch(),
+            productRefetch(),
+            customerRefetch(),
+            expenseRefetch(),
+        ]);
+    };
 
-        // network
+    // network
 
-         if (isOffline) {
+    if (isOffline) {
         return (
             <SafeAreaView style={styles.container}>
                 <Header
-                userName={userName}
-                business={business?.name || ''}
-                imageurl={business?.logo_url}
-            />
-                    
-                <OfflineScreen onPress={handleRetry}/>
+                    userName={userName}
+                    business={business?.name || ''}
+                    imageurl={business?.logo_url}
+                />
+
+                <OfflineScreen onPress={handleRetry} />
 
             </SafeAreaView>
         )
@@ -271,9 +274,101 @@ const Home = () => {
         return `${start.toLocaleDateString('en-US', options)} – ${end.toLocaleDateString('en-US', options)}`;
     };
 
-    // sales
+    // sales for the selected dashboard period
     const totalSales = filteredOrders.reduce(
         (sum, order) => sum + Number(order.total_amount),
+        0
+    );
+
+    // Use the same Today / Yesterday / Week / Month period for expenses.
+    // Parse DATE values as local dates to avoid UTC date shifting.
+    const isInSelectedPeriod = (date: Date) => {
+        const now = new Date();
+
+        const targetDate = new Date(
+            date.getFullYear(),
+            date.getMonth(),
+            date.getDate()
+        );
+
+        const today = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate()
+        );
+
+        if (salesPeriod === 'Today') {
+            return targetDate.getTime() === today.getTime();
+        }
+
+        if (salesPeriod === 'Yesterday') {
+            const yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
+            return targetDate.getTime() === yesterday.getTime();
+        }
+
+        if (salesPeriod === 'Week') {
+            const startOfWeek = new Date(today);
+            const day = today.getDay();
+            const diff = day === 0 ? 6 : day - 1;
+            startOfWeek.setDate(today.getDate() - diff);
+            return targetDate >= startOfWeek && targetDate <= today;
+        }
+
+        if (salesPeriod === 'Month') {
+            return (
+                targetDate.getMonth() === today.getMonth() &&
+                targetDate.getFullYear() === today.getFullYear()
+            );
+        }
+
+        return false;
+    };
+
+    const filteredExpenses = (expenses ?? []).filter(expense => {
+        const [year, month, day] = expense.expense_date
+            .split('-')
+            .map(Number);
+
+        const expenseDate = new Date(year, month - 1, day);
+        return isInSelectedPeriod(expenseDate);
+    });
+
+    const totalExpenses = filteredExpenses.reduce(
+        (sum, expense) => sum + Number(expense.amount),
+        0
+    );
+
+    // Cost of goods sold is based on the historical unit_cost snapshot
+    // stored on each order item when the order was created.
+    const totalCOGS = filteredOrders.reduce((orderSum, order) => {
+        const orderCost = (order.order_items ?? []).reduce(
+            (itemSum, item) =>
+                itemSum + Number(item.quantity) * Number(item.unit_cost),
+            0
+        );
+
+        return orderSum + orderCost;
+    }, 0);
+
+    // Existing historical order_items were created before unit_cost snapshots
+    // were added, so their unit_cost defaults to 0. Until those records are
+    // identified/backfilled, do not display a potentially misleading profit.
+    // This assumes a zero unit_cost means an older unsnapshotted item.
+    const hasUnknownCost = filteredOrders.some(order =>
+        (order.order_items ?? []).length === 0 ||
+        order.order_items.some(item => Number(item.unit_cost) <= 0)
+    );
+
+    const netProfit = totalSales - totalCOGS - totalExpenses;
+
+    // Outstanding payments are all-time receivables, not limited by period.
+    const outstandingPayments = activeOrders.reduce(
+        (sum, order) =>
+            sum + Math.max(
+                Number(order.total_amount) - Number(order.paid_amount),
+                0
+            ),
         0
     );
 
@@ -289,16 +384,16 @@ const Home = () => {
         return (
             <SafeAreaView style={styles.container}>
                 <Header
-                userName={userName}
-                business={business?.name || ''}
-                imageurl={business?.logo_url}
-            />
-                    
-                <CustomEmptyComponent 
-                isError={true}
-                mainText='Something Went Wrong'
-                subText='Unable to load data. Please try again.'
-                onPress={handleRetry}
+                    userName={userName}
+                    business={business?.name || ''}
+                    imageurl={business?.logo_url}
+                />
+
+                <CustomEmptyComponent
+                    isError={true}
+                    mainText='Something Went Wrong'
+                    subText='Unable to load data. Please try again.'
+                    onPress={handleRetry}
                 />
 
             </SafeAreaView>
@@ -417,41 +512,6 @@ const Home = () => {
 
                 </View>
 
-                {/* financial overview */}
-
-                 <View style={styles.section}>
-
-                    <Text style={styles.sectionTitle}>Financial Overview</Text>
-
-                    <View style={styles.expenseCard}>
-                        <View>
-                            <Text style={styles.netSalesTitle}>NET SALES</Text>
-                            <Text style={styles.netSales}>{business?.currency} Sales</Text>
-                        </View>
-                        <View style={styles.divider}/>
-                        <ExpenseRow
-                        iconName='wallet-outline'
-                        iconType='Ionicons'
-                        title='Expenses'
-                        iconColor={Colors.warning}
-                        info={2500}
-                        />
-                        <ExpenseRow
-                        iconName='trending-up-outline'
-                        iconType='Ionicons'
-                        title='Net Profit'
-                        iconColor={Colors.primary}
-                        />
-                        <ExpenseRow
-                        iconName='time-outline'
-                        iconType='Ionicons'
-                        title='Outstanding Payments'
-                        iconColor={Colors.warning}
-                        />
-                    </View>
-
-                </View>
-
                 {/* quic action buttons */}
                 <View style={styles.section}>
 
@@ -472,6 +532,65 @@ const Home = () => {
                     </View>
 
                 </View>
+
+                {/* financial overview */}
+
+                <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>Financial Overview</Text>
+
+                    <View style={styles.expenseCard}>
+                        <View style={styles.netSalesContainer}>
+                            <View>
+                                <Text style={styles.netSalesTitle}>NET SALES</Text>
+                                <Text style={styles.netSales}>
+                                    {business?.currency} {formatAmount(totalSales)}
+                                </Text>
+                            </View>
+
+                            <Text style={styles.netDurationText}>
+                                {salesPeriod === 'Week'
+                                    ? 'THIS WEEK'
+                                    : salesPeriod === 'Month'
+                                        ? 'THIS MONTH'
+                                        : salesPeriod.toUpperCase()}
+                            </Text>
+                        </View>
+
+
+                        <View style={styles.divider} />
+
+                        <ExpenseRow
+                            iconName='wallet-outline'
+                            iconType='Ionicons'
+                            title='Expenses'
+                            iconColor={Colors.warning}
+                            currency={business?.currency}
+                            info={formatAmount(totalExpenses)}
+                            
+                        />
+
+                        <ExpenseRow
+                            iconName='trending-up-outline'
+                            iconType='Ionicons'
+                            title='Net Profit'
+                            iconColor={Colors.primary}
+                            currency={business?.currency}
+                            info={hasUnknownCost ? '—' : formatAmount(netProfit)}
+                        />
+
+                        <ExpenseRow
+                            iconName='time-outline'
+                            iconType='Ionicons'
+                            title='Outstanding Payments'
+                            iconColor={Colors.warning}
+                            currency={business?.currency}
+                            info={formatAmount(outstandingPayments)}
+                            // info={`${business?.currency ?? ''} ${formatAmount(outstandingPayments)}`}
+                        />
+                    </View>
+                </View>
+
+                
 
                 {/* sales overview chart */}
                 <View style={styles.section}>
@@ -753,27 +872,43 @@ const styles = StyleSheet.create({
         fontFamily: fonts.medium,
         color: Colors.textSecondary
     },
-    expenseCard:{
+    expenseCard: {
         backgroundColor: Colors.surface,
         borderRadius: wp(2),
         padding: wp(3),
         elevation: 1
     },
-    netSalesTitle:{
+    netSalesTitle: {
         fontFamily: fonts.medium,
         fontSize: fontSize.text,
         color: Colors.textSecondary,
     },
-    netSales:{
+    netSales: {
         fontFamily: fonts.bold,
-        fontSize: fontSize.heading,
+        fontSize: fontSize.largeHeading,
         color: Colors.primary,
     },
-    divider:{
+    divider: {
         height: hp(0.1),
         backgroundColor: Colors.border,
-        marginVertical: hp(2)
+        marginVertical: hp(1)
+    },
+    netSalesContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+    },
+    netDurationText: {
+        fontFamily: fonts.medium,
+        fontSize: fontSize.extraSmallText,
+        color: Colors.primary,
+        paddingHorizontal: wp(3),
+        paddingVertical: hp(0.3),
+        borderRadius: wp(50),
+        backgroundColor: Colors.successLight,
+        alignSelf: 'flex-start',
     }
 });
 
 export default Home;
+

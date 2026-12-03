@@ -16,7 +16,11 @@ export type Order = {
     total_amount: number;
     paid_amount: number;
     created_at: string;
-    order_source:OrderSource
+    order_source:OrderSource;
+    order_items: {
+    quantity: number;
+    unit_cost: number;
+}[];
 };
 
 export type OrderItem = {

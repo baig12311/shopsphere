@@ -10,12 +10,13 @@ import Icon from '../common/Icon';
 
 interface props{
     title:string
-    info:string
+    info:string | number
     iconName:string
     iconType: string
     iconColor:string
+    currency?:string
 }
-const ExpenseRow:React.FC<props>= ({title, info, iconName, iconType, iconColor}) => {
+const ExpenseRow:React.FC<props>= ({title, info, iconName, iconType, iconColor, currency}) => {
     return (
         <View style={styles.container}>
             <Icon
@@ -25,7 +26,7 @@ const ExpenseRow:React.FC<props>= ({title, info, iconName, iconType, iconColor})
             size={wp(5)}
             />
             <Text style={[styles.titleText, {flex:1, marginLeft: wp(3)}]}>{title}</Text>
-            <Text style={styles.titleText}>{info}</Text>
+            <Text style={styles.titleText}>{currency} {info}</Text>
         </View>
     );
 };

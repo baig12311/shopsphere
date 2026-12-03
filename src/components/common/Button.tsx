@@ -14,7 +14,7 @@ interface props {
     isDelete?:boolean
 }
 const Button: React.FC<props> = ({ title, onPress, isLoading, disabled, isDelete}) => {
-    const isStatus = title === 'Change Status'
+    const isStatus = title === 'Change Status' || title === 'View Invoice'
     return (
         <TouchableOpacity
             style={[styles.container,

@@ -2,6 +2,30 @@ import { supabase } from '../lib/supabase';
 import { Order } from '../types/orderTypes';
 
 
+// export const getOrders = async (
+//     businessId: string
+// ): Promise<Order[]> => {
+//     const { data, error } = await supabase
+//         .from('orders')
+//         .select(`
+//             *,
+//             customer:customers (
+//                 name,
+//                 phone
+//             )
+                
+//         `)
+//         .eq('business_id', businessId)
+//         .order('created_at', { ascending: false });
+
+//     if (error) {
+//         throw new Error(error.message);
+//     }
+
+//     return data;
+// };
+
+
 export const getOrders = async (
     businessId: string
 ): Promise<Order[]> => {
@@ -12,8 +36,11 @@ export const getOrders = async (
             customer:customers (
                 name,
                 phone
+            ),
+            order_items (
+                quantity,
+                unit_cost
             )
-                
         `)
         .eq('business_id', businessId)
         .order('created_at', { ascending: false });
@@ -24,6 +51,7 @@ export const getOrders = async (
 
     return data;
 };
+
 
 
 

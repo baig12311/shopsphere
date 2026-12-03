@@ -19,7 +19,10 @@ const styles = StyleSheet.create({
         marginBottom: hp(0.5)
     },
     buttonContainer: {
-        paddingVertical: hp(2)
+        paddingVertical: hp(2),
+        flexDirection: 'row',
+        gap: 20
+        //justifyContent: 'space-between',
     },
     orderTrackcontainer: {
         width: '100%',
@@ -48,6 +51,9 @@ const styles = StyleSheet.create({
         borderRadius: wp(2),
         backgroundColor: Colors.errorLight,
         alignItems: 'center'
+    },
+    button:{
+        flex:1,
     }
 
 });

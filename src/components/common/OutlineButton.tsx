@@ -10,12 +10,14 @@ interface props {
     onPress?: () => void
     isLoading?: boolean
     disabled?: boolean
+    isSimple?:boolean
 }
-const OutlineButton: React.FC<props> = ({ title, onPress, isLoading, disabled }) => {
+const OutlineButton: React.FC<props> = ({ title, onPress, isLoading, disabled, isSimple}) => {
     return (
         <TouchableOpacity
             style={[styles.container,
             isLoading && { backgroundColor: Colors.textMuted },
+            {borderColor: isSimple ? Colors.primary : Colors.error},
             disabled && { backgroundColor: Colors.textMuted }
             ]}
             activeOpacity={0.7}
@@ -25,7 +27,8 @@ const OutlineButton: React.FC<props> = ({ title, onPress, isLoading, disabled })
             {
                 isLoading ? (<ActivityIndicator size='small' color={Colors.primary} />) : (
                     <Text style={[styles.text,
-                    disabled && { color: Colors.textSecondary }
+                    disabled && { color: Colors.textSecondary }, 
+                    {color: isSimple ? Colors.primary : Colors.error}
                     ]}>{title}</Text>
 
                 )
@@ -46,7 +49,6 @@ const styles = StyleSheet.create({
     text: {
         fontFamily: fonts.semiBold,
         fontSize: fontSize.text,
-        color: Colors.error
     }
 });
 
